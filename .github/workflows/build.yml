@@ -1,1 +1,47 @@
 
+name: APK Olustur
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Dosyalari indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Zip paketini ac
+        run: |
+          for f in *.zip; do
+            if [ -f "$f" ]; then
+              unzip -o "$f"
+            fi
+          done
+
+      - name: APK olustur
+        run: |
+          GRADLEW_PATH=$(find . -maxdepth 3 -name "gradlew" | head -n 1)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "HATA: Proje dosyalari bulunamadi."
+            ls -la
+            exit 1
+          fi
+          cd "$(dirname "$GRADLEW_PATH")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK dosyasini hazirla
+        uses: actions/upload-artifact@v4
+        with:
+          name: Madmax-TV-APK
+          path: "**/build/outputs/apk/**/*.apk"
